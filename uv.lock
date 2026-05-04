@@ -855,16 +855,16 @@ wheels = [
 
 [[package]]
 name = "mkapi-fix"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jinja2" },
     { name = "markdown", version = "3.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
     { name = "markdown", version = "3.10.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.10'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/87/8b/9e7d35f94e3a178663f4998a74215fa93cf974edd896960450a62978fd64/mkapi-fix-0.1.1.tar.gz", hash = "sha256:af606da6a58fd21baa8c8eb1dd7604c44f46f4bdc5e1cf63f6d5d73b17d80359", size = 34825, upload-time = "2023-10-16T03:23:24.264Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dc/86/758eec6e9b17cc2c087037c663aca91f19677cb37efdc106ef4a449dc6f5/mkapi_fix-0.1.2.tar.gz", hash = "sha256:baccab62a330d55e7da41eea190a86383db4914c8a33b5ebf1989afdadd78646", size = 34920, upload-time = "2026-05-04T17:47:36.712Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/ea/af7527e7c63090852f59b437ae4ba13330a5847ffe35b3acae2c53939dd6/mkapi_fix-0.1.1-py3-none-any.whl", hash = "sha256:0c6e47dae255cafbee40b61a99e1bb0f3a23d90a3ee6518870433b5ba5cf28f0", size = 45199, upload-time = "2023-10-16T03:23:21.353Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/66/5547b1a356785573e1d7c07d5a2ed686fcaf9d682ea689b2d278e054e40f/mkapi_fix-0.1.2-py3-none-any.whl", hash = "sha256:1479ec0912036f2bcab4150bae0d719b4b6e060e7fbc6d0ee46b5673e5acac72", size = 45343, upload-time = "2026-05-04T17:47:35.568Z" },
 ]
 
 [[package]]
@@ -1691,11 +1691,11 @@ wheels = [
 
 [[package]]
 name = "pytz"
-version = "2026.1.post1"
+version = "2026.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/56/db/b8721d71d945e6a8ac63c0fc900b2067181dbb50805958d4d4661cf7d277/pytz-2026.1.post1.tar.gz", hash = "sha256:3378dde6a0c3d26719182142c56e60c7f9af7e968076f31aae569d72a0358ee1", size = 321088, upload-time = "2026-03-03T07:47:50.683Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ff/46/dd499ec9038423421951e4fad73051febaa13d2df82b4064f87af8b8c0c3/pytz-2026.2.tar.gz", hash = "sha256:0e60b47b29f21574376f218fe21abc009894a2321ea16c6754f3cad6eb7cdd6a", size = 320861, upload-time = "2026-05-04T01:35:29.667Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/99/781fe0c827be2742bcc775efefccb3b048a3a9c6ce9aec0cbf4a101677e5/pytz-2026.1.post1-py2.py3-none-any.whl", hash = "sha256:f2fd16142fda348286a75e1a524be810bb05d444e5a081f37f7affc635035f7a", size = 510489, upload-time = "2026-03-03T07:47:49.167Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/dd/96da98f892250475bdf2328112d7468abdd4acc7b902b6af23f4ed958ea0/pytz-2026.2-py2.py3-none-any.whl", hash = "sha256:04156e608bee23d3792fd45c94ae47fae1036688e75032eea2e3bf0323d1f126", size = 510141, upload-time = "2026-05-04T01:35:27.408Z" },
 ]
 
 [[package]]
