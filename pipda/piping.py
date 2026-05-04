@@ -203,6 +203,10 @@ def patch_polars() -> None:
     """Patch polars to work with pipda piping"""
     try:  # pragma: no cover
         import polars  # pyright: ignore
-        patch_classes(polars.DataFrame, polars.Series)
+        patch_classes(
+            polars.DataFrame,
+            polars.Series,
+            polars.LazyFrame,
+        )
     except ImportError:
         pass
