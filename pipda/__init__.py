@@ -11,9 +11,13 @@ from .piping import (
     patch_classes,
     unpatch_classes,
     patch_django,
+    unpatch_django,
     patch_pandas,
+    unpatch_pandas,
     patch_polars,
+    unpatch_polars,
     patch_torch,
+    unpatch_torch,
 )
 
 __version__ = "0.14.2"
@@ -33,9 +37,13 @@ __all__ = [
     "patch_classes",
     "unpatch_classes",
     "patch_pandas",
+    "unpatch_pandas",
     "patch_torch",
+    "unpatch_torch",
     "patch_django",
+    "unpatch_django",
     "patch_polars",
+    "unpatch_polars",
     "Operator",
     "OperatorCall",
     "register_operator",

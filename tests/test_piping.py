@@ -251,3 +251,168 @@ def test_fallback_normal():
         return x
 
     exec("assert iden(1) == 1")
+
+
+def test_patch_helpers_are_symmetric():
+    """Every patch_X has an unpatch_X that restores exactly what it patched.
+
+    Before this pair existed, undoing `patch_pandas()` meant restating its
+    class list by hand, which silently drifted if the helper ever changed.
+    """
+    import pipda
+
+    pairs = [
+        ("patch_pandas", "unpatch_pandas"),
+        ("patch_torch", "unpatch_torch"),
+        ("patch_django", "unpatch_django"),
+        ("patch_polars", "unpatch_polars"),
+    ]
+    for patch_name, unpatch_name in pairs:
+        assert hasattr(pipda, patch_name), patch_name
+        assert hasattr(pipda, unpatch_name), unpatch_name
+        assert patch_name in pipda.__all__, patch_name
+        assert unpatch_name in pipda.__all__, unpatch_name
+
+    # patch_classes / unpatch_classes were already a pair
+    assert "patch_classes" in pipda.__all__
+    assert "unpatch_classes" in pipda.__all__
+
+
+def test_unpatch_pandas_restores_what_patch_pandas_patched():
+    """unpatch_pandas() undoes patch_pandas() without a hand-written list.
+
+    Order-independent: other tests may leave pandas classes patched, so this
+    asserts that unpatch_pandas() removes exactly the classes patch_pandas()
+    would patch, and that the classes' own operators keep working afterwards.
+    """
+    import pandas as pd
+
+    import pipda
+    from pipda.piping import PATCHED_CLASSES, _pandas_classes
+
+    targets = set(_pandas_classes())
+    assert targets, "pandas is installed, so the class list must not be empty"
+    try:
+        pipda.patch_pandas()
+        assert targets <= set(PATCHED_CLASSES)
+
+        pipda.unpatch_pandas()
+        # nothing patch_pandas() would patch is left registered
+        assert not (targets & set(PATCHED_CLASSES))
+        # and the classes' own operators still work
+        df = pd.DataFrame({"a": [1, 2, 3]})
+        assert (df | 1).equals(pd.DataFrame({"a": [1, 3, 3]}))
+    finally:
+        # leave the module as the suite found it
+        for kls in list(PATCHED_CLASSES):
+            if kls.__module__.startswith("pandas"):
+                pipda.unpatch_classes(kls)
+
+
+def test_patch_and_unpatch_take_their_classes_from_one_source(monkeypatch):
+    """patch_X and unpatch_X read the class list from the same getter.
+
+    Prove it by pointing the getter at a sentinel: if the pair did not share
+    one source, only one of them would see the new classes.
+    """
+    from pipda import piping
+
+    sentinel = type("Sentinel", (), {})
+
+    for lib in ("pandas", "torch", "django", "polars"):
+        seen = []
+
+        def getter(_seen=seen):
+            _seen.append(1)
+            return (sentinel,)
+
+        monkeypatch.setattr(piping, f"_{lib}_classes", getter)
+
+        patched, unpatched = [], []
+        monkeypatch.setattr(
+            piping, "patch_classes", lambda *c: patched.extend(c)
+        )
+        monkeypatch.setattr(
+            piping, "unpatch_classes", lambda *c: unpatched.extend(c)
+        )
+
+        getattr(piping, f"patch_{lib}")()
+        getattr(piping, f"unpatch_{lib}")()
+
+        assert patched == [sentinel], lib
+        assert unpatched == [sentinel], lib
+        assert len(seen) == 2, f"{lib}: the getter must be the one source"
+
+
+def test_unpatch_helpers_are_noops_when_not_installed(monkeypatch):
+    """An absent optional library must give an empty list, not an exception."""
+    import builtins
+
+    from pipda import piping
+
+    real_import = builtins.__import__
+
+    def no_optional(name, *args, **kwargs):
+        if name.split(".")[0] in ("torch", "django", "polars"):
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_optional)
+    assert piping._torch_classes() == ()
+    assert piping._django_classes() == ()
+    assert piping._polars_classes() == ()
+    # and the public helpers stay callable no-ops
+    piping.unpatch_torch()
+    piping.unpatch_django()
+    piping.unpatch_polars()
+
+
+def test_patch_helpers_find_classes_when_the_library_is_installed(monkeypatch):
+    """Exercise the success path of each optional-library class getter.
+
+    torch, django and polars are not dependencies of pipda, so their success
+    branches are otherwise unreachable; a stand-in module proves the getter
+    returns the classes it should rather than an empty tuple.
+    """
+    import sys
+    import types
+
+    from pipda import piping
+
+    fake_torch = types.ModuleType("torch")
+    fake_torch.Tensor = type("Tensor", (), {})
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+
+    fake_query = types.ModuleType("django.db.models.query")
+    fake_query.QuerySet = type("QuerySet", (), {})
+    fake_models = types.ModuleType("django.db.models")
+    fake_models.query = fake_query
+    fake_django = types.ModuleType("django")
+    fake_django.db = types.ModuleType("django.db")
+    fake_django.db.models = fake_models
+    monkeypatch.setitem(sys.modules, "django", fake_django)
+    monkeypatch.setitem(sys.modules, "django.db", fake_django.db)
+    monkeypatch.setitem(sys.modules, "django.db.models", fake_models)
+    monkeypatch.setitem(sys.modules, "django.db.models.query", fake_query)
+
+    fake_polars = types.ModuleType("polars")
+    fake_polars.DataFrame = type("DataFrame", (), {})
+    fake_polars.Series = type("Series", (), {})
+    fake_polars.LazyFrame = type("LazyFrame", (), {})
+    monkeypatch.setitem(sys.modules, "polars", fake_polars)
+
+    assert piping._torch_classes() == (fake_torch.Tensor,)
+    assert piping._django_classes() == (fake_query.QuerySet,)
+    assert piping._polars_classes() == (
+        fake_polars.DataFrame,
+        fake_polars.Series,
+        fake_polars.LazyFrame,
+    )
+
+    # the public helpers accept them without raising
+    piping.patch_torch()
+    piping.unpatch_torch()
+    piping.patch_django()
+    piping.unpatch_django()
+    piping.patch_polars()
+    piping.unpatch_polars()
