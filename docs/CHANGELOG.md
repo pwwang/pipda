@@ -16,6 +16,8 @@
   `import pipda`, dropping it from ~231ms to ~9ms. Their classes are
   registered on the first `register_piping()` that changes the
   operator, which is the only time patching is needed
+- fix: annotate the two class-level caches as ClassVar for mypy 2
+- ci: bound mypy and stop the lint gate bypassing the lock
 
 ## 0.14.1
 
