@@ -7,7 +7,7 @@ derived from the builtin ones by swapping the operands.
 You can define you own operators:
 
 ```python
-from pipda import Symbolic, Operator, register_operator
+from pipda import Symbolic, Context, Operator, register_operator
 
 f = Symbolic()
 

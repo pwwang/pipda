@@ -8,7 +8,10 @@ This context evaluates references directly. For example, if data is
 `{"a": 1}`, `f["a"]` evaluates to `1`.
 
 ```python
-from pipda import register_verb, Context
+from pipda import register_verb, Context, Symbolic
+
+f = Symbolic()
+
 
 @register_verb(dict, context=Context.EVAL)
 def mutate(data, **kwargs):
