@@ -8,7 +8,7 @@ from functools import singledispatch
 from typing import Any, Callable
 import warnings
 
-from .context import ContextType
+from .context import ContextPending, ContextType
 
 DEFAULT_BACKEND = "_default"
 
@@ -126,6 +126,13 @@ def evaluate_expr(
     """Evaluate a mixed expression"""
     if isinstance(context, Enum):
         context = context.value
+
+    if isinstance(context, ContextPending):
+        # PENDING defers: hand the expression back untouched, so the caller
+        # can evaluate it later against a context of its own choosing. This
+        # runs before any parent is evaluated, so a reference rebuilt by
+        # ContextPending.getattr/getitem still has its symbolic parent.
+        return expr
 
     if hasattr(expr.__class__, "_pipda_eval"):
         # Not only for Expression objects, but also

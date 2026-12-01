@@ -368,3 +368,64 @@ def test_register_verb_accepts_a_frozenset_of_types():
 
     out = {"a": 1} >> single()
     assert out == "single"
+
+
+def test_pending_kw_context_hands_the_argument_over_raw():
+    """`kw_context` accepts PENDING, which used to raise.
+
+    The main context is EVAL, so every kwarg but `cols` is resolved. `cols`
+    must arrive as the expression itself.
+    """
+    f = Symbolic()
+    seen = {}
+
+    @register_verb(
+        dict, context=Context.EVAL, kw_context={"cols": Context.PENDING}
+    )
+    def verb(data, *, cols):
+        seen["cols"] = cols
+        return cols
+
+    out = {"a": 1} >> verb(cols=f["a"])
+
+    assert isinstance(out, Expression)
+    assert str(out) == "a"
+    assert seen["cols"] is out
+
+
+def test_pending_main_context_still_honours_kw_context():
+    """A per-keyword context is resolved even when the verb is PENDING.
+
+    The whole-call short-circuit used to return every argument untouched, so
+    an EVAL kwarg silently arrived unevaluated. The value is what matters
+    here, not just the absence of an error.
+    """
+    f = Symbolic()
+
+    @register_verb(dict, context=Context.PENDING, kw_context={"n": Context.EVAL})
+    def verb(data, x, *, n):
+        return {"x": type(x).__name__, "n": n}
+
+    out = {"a": 1} >> verb(f["a"], n=f["a"] * 2)
+
+    assert out["x"] == "ReferenceItem"
+    # Not `out["n"] == 2`: if `n` were still an expression, `__eq__` would
+    # return another Expression (truthy) and the assert could never fail.
+    assert type(out["n"]) is int
+    assert out["n"] == 2
+
+
+def test_pending_verb_called_directly_defers_too():
+    """The FunctionCall path must defer as well as the piping path.
+
+    Calling a non-dependent verb with expression data goes through
+    FunctionCall instead of VerbCall; it used to raise ContextError.
+    """
+    f = Symbolic()
+
+    @register_verb(dict, context=Context.PENDING)
+    def verb(data, x):
+        return type(x).__name__
+
+    out = {"a": 1} >> verb(f["a"])
+    assert out == "ReferenceItem"

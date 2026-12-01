@@ -38,7 +38,9 @@ def select(data, *keys):
 ## `Context.PENDING`
 
 This keeps expressions unevaluated so they are passed into the function
-and can be evaluated later inside the function.
+and can be evaluated later inside the function. Everything reached under it
+is handed back untouched: `f.A` and `f["a"]` return the reference itself, and
+`evaluate_expr` returns its input unchanged.
 
 ```python
 from pipda import Context, register_verb, evaluate_expr
@@ -87,8 +89,8 @@ def subset_and_update(data, *cols, **kwargs):
 
 !!! note
 
-    For `Context.PENDING`, subclass `context.ContextPending`
-    to keep expressions unevaluated.
+    `Context.PENDING` already keeps expressions unevaluated, so it can be
+    used for `kw_context` as well as for the verb's main `context`.
 
 ## Contexts for keyword arguments
 

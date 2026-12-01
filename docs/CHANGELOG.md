@@ -15,6 +15,14 @@
   call deferred, and `"all"` could raise `NotImplementedError`
 - 🩹 A single-input ufunc of the piping operator (`np.right_shift.reduce(f)`)
   raises `IndexError` no longer; it now defers like any other expression
+- 💥 `Context.PENDING` now genuinely defers instead of raising. `f.A`, `f["a"]`
+  and `evaluate_expr(...)` all hand the expression back untouched, so the
+  context composes with `kw_context`, with a direct `evaluate_expr` call and
+  with nested calls. Before, only `VerbCall` honoured it, via a whole-call
+  short-circuit; anything else that reached a pending reference raised
+  `ContextError`, and a `kw_context={"x": Context.PENDING}` was unusable.
+  A per-keyword `EVAL` context on a pending verb also used to be ignored
+  silently, handing back expressions where values were expected
 - 🩹 The lazy class-patching flush marks itself done only after it succeeds.
   A `patch_*` helper that raised left the one-shot flag already set, so every
   later operator switch skipped registration for the rest of the process and
