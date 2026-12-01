@@ -353,12 +353,18 @@ def test_register_verb_accepts_a_frozenset_of_types():
     def describe(data):
         return type(data).__name__
 
-    assert ({"a": 1} >> describe()) == "dict"
-    assert ([1, 2] >> describe()) == "list"
+    # assigned, not inlined in an assert: `is_piping` reads the caller's AST
+    # and an assert expression does not resolve to a detectable node on every
+    # interpreter, which falls back to a warning the suite turns into an error
+    out = {"a": 1} >> describe()
+    assert out == "dict"
+    out = [1, 2] >> describe()
+    assert out == "list"
 
     # single-type registration is unaffected
     @register_verb(dict)
     def single(data):
         return "single"
 
-    assert ({"a": 1} >> single()) == "single"
+    out = {"a": 1} >> single()
+    assert out == "single"
