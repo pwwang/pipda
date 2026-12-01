@@ -15,6 +15,10 @@
   call deferred, and `"all"` could raise `NotImplementedError`
 - 🩹 A single-input ufunc of the piping operator (`np.right_shift.reduce(f)`)
   raises `IndexError` no longer; it now defers like any other expression
+- 🩹 Handle `frozenset` wherever `set` was handled: an `Expression` inside one
+  is now evaluated (it used to leak through, so a registered function ran
+  immediately instead of deferring), and a frozenset of types is accepted by
+  `register_verb` / `register_func` instead of raising `TypeError`
 - 🔥 Remove `docs/requirements.txt` and `.codesandbox/Dockerfile`, both
   unreferenced since the docs moved to uv and the project left poetry
 - 📝 Repair four documentation examples that did not run (a stray indent, two
