@@ -15,6 +15,12 @@
   call deferred, and `"all"` could raise `NotImplementedError`
 - 🩹 A single-input ufunc of the piping operator (`np.right_shift.reduce(f)`)
   raises `IndexError` no longer; it now defers like any other expression
+- 🩹 The lazy class-patching flush marks itself done only after it succeeds.
+  A `patch_*` helper that raised left the one-shot flag already set, so every
+  later operator switch skipped registration for the rest of the process and
+  only a misleading "not implemented by the given backend" surfaced. A pandas
+  built against a different numpy raises `ValueError` at import, which is one
+  way to hit it
 - 🩹 Handle `frozenset` wherever `set` was handled: an `Expression` inside one
   is now evaluated (it used to leak through, so a registered function ran
   immediately instead of deferring), and a frozenset of types is accepted by
