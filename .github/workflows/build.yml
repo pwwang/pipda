@@ -22,8 +22,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: uv sync
-      - name: Install lint tools
-        run: uv pip install flake8 mypy typing_extensions
+      # No "Install lint tools" step: `uv sync` above already installs
+      # flake8 and mypy from the dev group at the locked versions. Installing
+      # them again here resolved from PyPI and ignored both the lock and the
+      # pyproject bounds, so a new mypy release could change the gate silently.
       - name: Run mypy type checking
         run: uv run mypy -p pipda
       - name: Run flake8
