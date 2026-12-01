@@ -1,5 +1,26 @@
 # Change Log
 
+## Unreleased
+
+- 🩹 `Operator.__getattr__` raises `AttributeError`, not `KeyError`, so
+  `hasattr()` and `getattr(..., default)` work on `Operator` objects
+- 🩹 `unpatch_classes()` is a no-op for a class that was never patched,
+  instead of raising `KeyError`
+- 🩹 `Expression.__getattr__` no longer turns dunder lookups into references,
+  so `copy.copy`/`copy.deepcopy` and other protocols behave
+- ✨ Export `unpatch_classes` from the package root
+- 🔥 Remove a write-only `backends` dict in `register_verb`
+
+## 0.14.1
+
+- 🩹 Patch `polars.LazyFrame` in `patch_polars()`
+
+## 0.14.0
+
+- ✨ Rework class patching: `patch_classes`/`unpatch_classes` replace the
+  previous ad-hoc patching, and piping operators can be re-registered
+- 📝 Documentation and style pass
+
 ## 0.13.2
 
 - chore: migrate poetry to uv for dep management
