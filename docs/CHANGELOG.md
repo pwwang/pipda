@@ -1,6 +1,6 @@
 # Change Log
 
-## Unreleased
+## 0.14.2
 
 - 🩹 `Operator.__getattr__` raises `AttributeError`, not `KeyError`, so
   `hasattr()` and `getattr(..., default)` work on `Operator` objects

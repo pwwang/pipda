@@ -16,7 +16,7 @@ from .piping import (
     patch_torch,
 )
 
-__version__ = "0.14.1"
+__version__ = "0.14.2"
 
 register_piping(">>")
 # patch_pandas/patch_torch/patch_django/patch_polars are NOT called here:
