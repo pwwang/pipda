@@ -148,6 +148,10 @@ def register_piping(op: str) -> None:
         verb_orig_method = VerbCall.__orig_opmethod__  # type: ignore
         setattr(VerbCall, curr_method, verb_orig_method)
         _unpatch_all(PipeableCall.PIPING)
+        # Registering the patched classes runs here, while the operator is
+        # still the old one, so the registration itself patches nothing and
+        # `_patch_all(op)` below is the only patch.
+        _flush_deferred_patches()
 
     PipeableCall.PIPING = op
     VerbCall.__orig_opmethod__ = getattr(  # type: ignore
@@ -213,3 +217,22 @@ def patch_polars() -> None:
         )
     except ImportError:
         pass
+
+
+# Importing pipda must not import pandas, torch, django or polars: that cost
+# 217ms of a 231ms import. The classes are registered the first time an
+# operator that actually needs patching is selected. The default `>>` needs
+# none, so this is behaviourally identical to registering at import time.
+_deferred_patches_done = False
+
+
+def _flush_deferred_patches() -> None:
+    """Register the classes of the optional libraries, once."""
+    global _deferred_patches_done
+    if _deferred_patches_done:
+        return
+    _deferred_patches_done = True
+    patch_pandas()
+    patch_torch()
+    patch_django()
+    patch_polars()

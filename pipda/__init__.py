@@ -19,10 +19,9 @@ from .piping import (
 __version__ = "0.14.1"
 
 register_piping(">>")
-patch_pandas()
-patch_torch()
-patch_django()
-patch_polars()
+# patch_pandas/patch_torch/patch_django/patch_polars are NOT called here:
+# they run on the first register_piping() that changes the operator, so that
+# importing pipda stays free of pandas and the other optional libraries.
 
 __all__ = [
     "Context",

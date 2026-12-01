@@ -12,6 +12,10 @@
 - 🔥 Remove a write-only `backends` dict in `register_verb`
 - 📝 Rewrite the README `if_else` example: assigning into a bool Series
   raises `TypeError` on pandas 3.0
+- ⚡ Import is lazy: pandas/torch/django/polars are no longer imported by
+  `import pipda`, dropping it from ~231ms to ~9ms. Their classes are
+  registered on the first `register_piping()` that changes the
+  operator, which is the only time patching is needed
 
 ## 0.14.1
 
