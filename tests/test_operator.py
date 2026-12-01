@@ -49,3 +49,20 @@ def test_register_operator():
     expr = ~f["x"]
     assert str(expr) == "~x"
     assert expr._pipda_eval({"x": 2}, Context.EVAL) == -3  # ~2
+
+
+def test_unknown_operator_attribute():
+    """__getattr__ must raise AttributeError, not KeyError, for unknown names.
+
+    hasattr() and getattr(..., default) only swallow AttributeError, so a
+    KeyError here breaks ordinary feature detection on Operator objects.
+    """
+    op = Operator()
+
+    with pytest.raises(AttributeError):
+        op.not_an_operator
+
+    assert not hasattr(op, "not_an_operator")
+    assert getattr(op, "not_an_operator", "fallback") == "fallback"
+    # a real operator still resolves
+    assert op.add(1, 2) == 3
