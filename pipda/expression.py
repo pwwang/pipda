@@ -89,11 +89,13 @@ class Expression(ABC):
         from .function import FunctionCall
         from .piping import PIPING_OPS, PipeableCall
 
+        # Kept first: a single-input call has no inputs[1] to inspect.
+        op_ufunc = PIPING_OPS[PipeableCall.PIPING][2]  # type: ignore
         if (
-            ufunc.__name__ == PIPING_OPS[PipeableCall.PIPING][2]  # type: ignore
-            and isinstance(inputs[1], PipeableCall)
-            and len(inputs) == 2
+            len(inputs) == 2
             and method == "__call__"
+            and ufunc.__name__ == op_ufunc
+            and isinstance(inputs[1], PipeableCall)
         ):
             # We can't patch numpy.
             # So make

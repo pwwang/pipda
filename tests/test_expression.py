@@ -184,3 +184,21 @@ def test_dunder_not_a_reference():
 
     # a real attribute still becomes a reference
     assert isinstance(expr.B, ReferenceAttr)
+
+
+def test_reduce_ufunc_of_piping_operator():
+    """A reducible ufunc whose name matches the piping operator must not crash.
+
+    `__array_ufunc__` indexed `inputs[1]` before checking the input count, so
+    `np.right_shift.reduce(f)` (one input) raised IndexError instead of
+    producing a deferred call.
+    """
+    f = Symbolic()
+
+    for ufunc in (np.right_shift, np.bitwise_or):
+        for method in ("reduce", "accumulate"):
+            out = getattr(ufunc, method)(f)
+            assert isinstance(out, FunctionCall)
+
+    out = np.right_shift.reduce(f)._pipda_eval([1, 2, 3], Context.EVAL)
+    assert out == 0  # 1 >> 2 >> 3

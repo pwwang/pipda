@@ -101,7 +101,7 @@ class FunctionCall(Expression):
                 impl = func.dispatch(backend=self._pipda_backend)
             elif functype == "dispatchable":
                 impl = func.dispatch(
-                    *(arg.__class__ for arg in args),
+                    *func.dispatch_types(args, kwargs),
                     backend=self._pipda_backend,
                 )
 
@@ -330,6 +330,23 @@ def register_func(
 
         return impls[0][1]
 
+    def dispatch_types(args, kwargs):
+        """The argument types to dispatch on, for each `dispatchable` mode.
+
+        Shared by the immediate and the deferred call paths so one mode cannot
+        resolve differently depending on whether an Expression is involved.
+        """
+        if dispatchable == "first":
+            return (args[0].__class__,) if args else (type(None),)
+        if dispatchable == "args":
+            return tuple(arg.__class__ for arg in args)
+        if dispatchable == "kwargs":
+            return tuple(arg.__class__ for arg in kwargs.values())
+        # True or "all": every argument takes part
+        return tuple(arg.__class__ for arg in args) + tuple(
+            arg.__class__ for arg in kwargs.values()
+        )
+
     def get_context(impl, default=None):
         """Get the context of the implementation
 
@@ -425,24 +442,8 @@ def register_func(
 
         if not dispatchable:
             func = dispatch(backend=backend)
-        elif dispatchable == "first":
-            func = dispatch(args[0].__class__, backend=backend)
-        elif dispatchable == "args":
-            func = dispatch(
-                *(arg.__class__ for arg in args),
-                backend=backend,
-            )
-        elif dispatchable == "kwargs":
-            func = dispatch(
-                *(arg.__class__ for arg in kwargs.values()),
-                backend=backend,
-            )
-        else:  # all
-            func = dispatch(
-                *(arg.__class__ for arg in args),
-                *(arg.__class__ for arg in kwargs.values()),
-                backend=backend,
-            )
+        else:
+            func = dispatch(*dispatch_types(args, kwargs), backend=backend)
 
         return func(*args, **kwargs)
 
@@ -459,6 +460,7 @@ def register_func(
     wrapper.dispatch = dispatch
     wrapper.register = register
     wrapper.get_context = get_context
+    wrapper.dispatch_types = dispatch_types
     wrapper.ast_fallback = ast_fallback
     wrapper.favorables = MappingProxyType(favorables)
 

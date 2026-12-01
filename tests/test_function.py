@@ -382,3 +382,78 @@ def test_dispatchable_first():
 
     out = func(2, "a")
     assert out == 1 and isinstance(out, int)
+
+
+def test_deferred_dispatchable_kwargs_matches_immediate():
+    """A deferred call must dispatch on the same argument types as a direct one.
+
+    `dispatchable="kwargs"` decides from the keyword-argument types. The
+    deferred path used to dispatch on positional types only, so the same call
+    resolved to a different implementation once an Expression argument made it
+    deferred.
+    """
+    f = Symbolic()
+
+    @register_func(cls=int, dispatchable="kwargs")
+    def kw(x, y):
+        return "default-int"
+
+    @kw.register(str)
+    def _(x, y):
+        return "str-impl"
+
+    assert kw(2, y="a") == "str-impl"
+    deferred = kw(2, y=f["k"])
+    assert isinstance(deferred, FunctionCall)
+    assert deferred._pipda_eval({"k": "a"}, Context.EVAL) == "str-impl"
+
+    assert kw("z", y=2) == "default-int"
+    deferred = kw("z", y=f["k"])
+    assert deferred._pipda_eval({"k": 2}, Context.EVAL) == "default-int"
+
+
+def test_deferred_dispatchable_all_matches_immediate():
+    """`dispatchable="all"` must consider keyword arguments on both paths."""
+    f = Symbolic()
+
+    @register_func(cls=int, dispatchable="all")
+    def every(x, y=None):
+        return "default-int"
+
+    @every.register(str)
+    def _(x, y=None):
+        return "str-impl"
+
+    assert every(1.5, y="a") == "str-impl"
+    deferred = every(1.5, y=f["k"])
+    assert deferred._pipda_eval({"k": "a"}, Context.EVAL) == "str-impl"
+
+
+def test_dispatch_types_modes():
+    """`dispatch_types` reports the types each mode dispatches on."""
+    @register_func(cls=int, dispatchable="first")
+    def first(x, y):
+        return 0
+
+    assert first.dispatch_types((1, "a"), {}) == (int,)
+    assert first.dispatch_types((), {}) == (type(None),)
+
+    @register_func(cls=int, dispatchable="args")
+    def argsonly(x, y):
+        return 0
+
+    assert argsonly.dispatch_types((1, "a"), {"k": 1.0}) == (int, str)
+
+    @register_func(cls=int, dispatchable="kwargs")
+    def kwonly(x, y):
+        return 0
+
+    assert kwonly.dispatch_types(
+        (1, "a"), {"k": 1.0, "j": b""}
+    ) == (float, bytes)
+
+    @register_func(cls=int, dispatchable=True)
+    def every(x, y=None):
+        return 0
+
+    assert every.dispatch_types((1, "a"), {"k": 1.0}) == (int, str, float)
