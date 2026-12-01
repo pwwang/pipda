@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from functools import partialmethod
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, ClassVar
 
 from .context import ContextBase
 
 if TYPE_CHECKING:
-    from .operator import OperatorCall
+    from .operator import Operator, OperatorCall
     from .function import FunctionCall
     from .reference import ReferenceAttr, ReferenceItem
 
@@ -55,7 +55,7 @@ OPERATORS = {
 class Expression(ABC):
     """The abstract Expression class"""
 
-    _pipda_operator = None
+    _pipda_operator: ClassVar[Operator | None] = None
 
     @staticmethod
     def _pipda_array_ufunc(

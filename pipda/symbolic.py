@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING
+from typing import Any, ClassVar, TYPE_CHECKING
 
 from .expression import Expression
 
@@ -14,7 +14,7 @@ class Symbolic(Expression):
     """
 
     _pipda_level = 0
-    _pipda_instance = None
+    _pipda_instance: ClassVar[Symbolic | None] = None
 
     def __new__(cls) -> Symbolic:
         if cls._pipda_instance is not None:
