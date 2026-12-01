@@ -66,26 +66,33 @@ following methods to define the behaviors:
 - `ref` (property): How to evaluate `x` in `f[x]`
 
 ```python
-from pipda import Context, ContextBase, register_verb
+from pipda import ContextBase, register_verb
 
 class MyContext(ContextBase):
+    """`f.A` gives the value, `f["A"]` gives the name."""
+
     def getattr(self, parent, ref, level):
-        # f.A -> level 1
-        # f.A.B -> level 2
+        # f.A -> parent["A"], the value
+        # f.A.B -> parent["A"]["B"]
         return parent[ref]
 
     def getitem(self, parent, ref, level):
+        # f["A"] -> "A", the name itself
         return ref
 
 @register_verb(dict, context=MyContext())
-def subset_and_update(data, *cols, **kwargs):
-    data = {key: val for key, val in data.items() if key in cols}
+def pick_and_set(data, *names, **kwargs):
+    data = {key: val for key, val in data.items() if key in names}
     data.update(kwargs)
     return data
 
-{"a": 1, "b": 2, "c": 3} >> subset_and_update(f.a, f.b, a=f.c)
+{"a": 1, "b": 2, "c": 3} >> pick_and_set(f["a"], f["b"], a=f.c)
 # {"a": 3, "b": 2}
 ```
+
+Note how the two hooks differ here: the positional names come from
+`f["a"]` (via `getitem`) and the assigned value comes from `f.c` (via
+`getattr`). A context decides both.
 
 !!! note
 
@@ -108,8 +115,11 @@ def subset_and_update(data, *, cols, **kwargs):
     data.update(kwargs)
     return data
 
-{"a": 1, "b": 2, "c": 3} >> subset_and_update(f.a, f.b, a=f.c)
+{"a": 1, "b": 2, "c": 3} >> subset_and_update(cols=(f.a, f.b), a=f["c"])
 # {"a": 3, "b": 2}
+
+# `cols` is resolved by SELECT -> ("a", "b"), the names.
+# Every other keyword uses EVAL -> `f["c"]` becomes 3, the value.
 ```
 
 !!! note
