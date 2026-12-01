@@ -272,12 +272,25 @@ _deferred_patches_done = False
 
 
 def _flush_deferred_patches() -> None:
-    """Register the classes of the optional libraries, once."""
+    """Register the classes of the optional libraries, once.
+
+    The flag is set only after every library has been registered. Setting it
+    first left it True with nothing registered when a patch_* raised, and every
+    later operator switch then short-circuited on it -- so one broken optional
+    library permanently disabled patching, surfacing only as `not implemented
+    by the given backend`. Retrying is safe because patch_classes() skips a
+    class it has already patched.
+
+    A library that is not installed at this point is skipped for the rest of
+    the process. Install it first, or call patch_pandas() and friends
+    explicitly, which are not gated by this flag.
+    """
     global _deferred_patches_done
     if _deferred_patches_done:
         return
-    _deferred_patches_done = True
+
     patch_pandas()
     patch_torch()
     patch_django()
     patch_polars()
+    _deferred_patches_done = True

@@ -416,3 +416,144 @@ def test_patch_helpers_find_classes_when_the_library_is_installed(monkeypatch):
     piping.unpatch_django()
     piping.patch_polars()
     piping.unpatch_polars()
+
+
+def test_flush_flag_is_set_only_after_a_successful_flush(monkeypatch):
+    """A raising patch_* must leave the flush retryable.
+
+    The flag used to be set before the patch_* calls, so any exception out of
+    one of them left `_deferred_patches_done` True with nothing registered, and
+    every later operator switch short-circuited on it. The user then saw only
+    "`verb` is not implemented by the given backend".
+
+    Real trigger: a pandas/numpy ABI mismatch raises ValueError at import, and
+    patch_pandas() catches ImportError only.
+    """
+    import pandas as pd
+
+    from pipda import piping
+
+    monkeypatch.setattr(piping, "_deferred_patches_done", False)
+    monkeypatch.setattr(piping, "PATCHED_CLASSES", {})  # type: ignore
+
+    def boom():
+        raise ValueError("numpy.dtype size changed")
+
+    monkeypatch.setattr(piping, "patch_pandas", boom)
+
+    try:
+        piping._flush_deferred_patches()
+    except ValueError:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("the failure should propagate, not be swallowed")
+
+    # the important part: still retryable
+    assert piping._deferred_patches_done is False
+    assert piping.PATCHED_CLASSES == {}
+
+
+def test_flush_retries_after_a_failure_and_registers(monkeypatch):
+    """After the failing library recovers, a later flush registers everything."""
+    import pandas as pd
+
+    from pipda import piping
+
+    monkeypatch.setattr(piping, "_deferred_patches_done", False)
+    monkeypatch.setattr(piping, "PATCHED_CLASSES", {})  # type: ignore
+
+    calls = {"n": 0}
+    real_patch_pandas = piping.patch_pandas
+
+    def flaky():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ValueError("first attempt fails")
+        real_patch_pandas()
+
+    monkeypatch.setattr(piping, "patch_pandas", flaky)
+    # keep the other three from importing anything unexpected
+    for name in ("patch_torch", "patch_django", "patch_polars"):
+        monkeypatch.setattr(piping, name, lambda: None)
+
+    try:
+        piping._flush_deferred_patches()
+    except ValueError:
+        pass
+
+    assert piping._deferred_patches_done is False
+    piping._flush_deferred_patches()
+
+    assert piping._deferred_patches_done is True
+    assert pd.DataFrame in piping.PATCHED_CLASSES
+    assert pd.Series in piping.PATCHED_CLASSES
+
+
+def test_flush_is_idempotent_after_success(monkeypatch):
+    """Once it succeeds, further calls do nothing (no re-import cost)."""
+    from pipda import piping
+
+    monkeypatch.setattr(piping, "_deferred_patches_done", True)
+    calls = []
+    for name in ("patch_pandas", "patch_torch", "patch_django", "patch_polars"):
+        monkeypatch.setattr(
+            piping, name, lambda _n=name: calls.append(_n)
+        )
+
+    piping._flush_deferred_patches()
+    piping._flush_deferred_patches()
+
+    assert calls == [], "a guarded flush must not touch the optional libraries"
+
+
+def test_partial_flush_registers_the_ones_that_worked(monkeypatch):
+    """A failure in the second library keeps the first one's registration."""
+    import pandas as pd
+
+    from pipda import piping
+
+    monkeypatch.setattr(piping, "_deferred_patches_done", False)
+    monkeypatch.setattr(piping, "PATCHED_CLASSES", {})  # type: ignore
+    for name in ("patch_torch", "patch_django", "patch_polars"):
+        monkeypatch.setattr(piping, name, lambda: None)
+
+    def broken_django():
+        raise ValueError("django blew up after pandas succeeded")
+
+    monkeypatch.setattr(piping, "patch_django", broken_django)
+
+    try:
+        piping._flush_deferred_patches()
+    except ValueError:
+        pass
+    else:  # pragma: no cover
+        raise AssertionError("the failure should propagate")
+
+    # pandas stayed registered; the flag is still False so a retry is possible
+    assert pd.DataFrame in piping.PATCHED_CLASSES
+    assert piping._deferred_patches_done is False
+
+    # retrying after the broken one recovers must not double-wrap pandas
+    monkeypatch.setattr(piping, "patch_django", lambda: None)
+    before = piping.PATCHED_CLASSES[pd.DataFrame].get("__or__")
+    piping._flush_deferred_patches()
+    assert piping.PATCHED_CLASSES[pd.DataFrame].get("__or__") is before
+    assert piping._deferred_patches_done is True
+
+
+def test_explicit_patch_helpers_bypass_the_flag(monkeypatch):
+    """patch_pandas() and friends stay callable regardless of the flag.
+
+    They are the documented escape hatch for a library installed after the one
+    flush has already happened.
+    """
+    import pandas as pd
+
+    from pipda import piping
+
+    monkeypatch.setattr(piping, "_deferred_patches_done", True)
+    monkeypatch.setattr(piping, "PATCHED_CLASSES", {})  # type: ignore
+
+    piping.patch_pandas()
+    assert pd.DataFrame in piping.PATCHED_CLASSES
+    piping.unpatch_pandas()
