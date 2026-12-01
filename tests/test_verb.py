@@ -339,3 +339,26 @@ def test_kw_context():
 
     out = {"a": 1, "b": 2, "c": 3} >> update({"b": f["a"]}, rm=f.a)
     assert out == {"b": 1, "c": 3} and isinstance(out, dict)
+
+
+def test_register_verb_accepts_a_frozenset_of_types():
+    """A frozenset of types must register like a set of types.
+
+    `register_verb` and `register_func` normalise list/tuple/set into a tuple
+    of types but passed a frozenset straight to singledispatch, which raised
+    "Invalid first argument to `register()`".
+    """
+
+    @register_verb(frozenset({dict, list}))
+    def describe(data):
+        return type(data).__name__
+
+    assert ({"a": 1} >> describe()) == "dict"
+    assert ([1, 2] >> describe()) == "list"
+
+    # single-type registration is unaffected
+    @register_verb(dict)
+    def single(data):
+        return "single"
+
+    assert ({"a": 1} >> single()) == "single"

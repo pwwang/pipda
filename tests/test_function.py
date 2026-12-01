@@ -457,3 +457,41 @@ def test_dispatch_types_modes():
         return 0
 
     assert every.dispatch_types((1, "a"), {"k": 1.0}) == (int, str, float)
+
+
+def test_register_func_accepts_a_frozenset_of_types():
+    """The same normalisation gap existed in register_func.
+
+    A frozenset of types must behave exactly as a set of types does. Note that
+    for a *non-dispatchable* function, `register()` replaces the single
+    implementation, so only the dispatchable path is compared here.
+    """
+
+    @register_func(cls=frozenset({int, float}), dispatchable=True)
+    def from_frozenset(x):
+        return "base"
+
+    @from_frozenset.register(str)
+    def _(x):
+        return "str"
+
+    @register_func(cls=set({int, float}), dispatchable=True)
+    def from_set(x):
+        return "base"
+
+    @from_set.register(str)
+    def _(x):
+        return "str"
+
+    for data in (1, 1.0):
+        assert from_frozenset(data) == "base"
+        assert from_frozenset(data) == from_set(data)
+    assert from_frozenset("s") == "str"
+    assert from_frozenset("s") == from_set("s")
+
+    # non-dispatchable: a frozenset of types is accepted, like a set
+    @register_func(cls=frozenset({int, float}))
+    def plain_frozen(x):
+        return "plain"
+
+    assert plain_frozen(1) == "plain"

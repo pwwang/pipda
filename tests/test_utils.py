@@ -1,6 +1,13 @@
 import pytest
 
-from pipda import register_verb, VerbCall, Symbolic, evaluate_expr, Context
+from pipda import (
+    register_verb,
+    register_func,
+    VerbCall,
+    Symbolic,
+    evaluate_expr,
+    Context,
+)
 from pipda.utils import (
     PipeableCallCheckWarning,
     PipeableCallCheckError,
@@ -126,3 +133,45 @@ def test_evaluate_expr():
         slice(FakeExpr(), FakeExpr()), 1, Context.EVAL
     ) == slice("1", "1")
     assert evaluate_expr({"a": FakeExpr()}, 1, Context.EVAL) == {"a": "1"}
+
+
+def test_frozenset_is_handled_like_set():
+    """frozenset must be walked exactly as set is, in both directions.
+
+    `evaluate_expr` and `has_expr` special-case tuple/list/set but not
+    frozenset, so an Expression inside a frozenset leaked through unevaluated.
+    A registered function then ran immediately instead of deferring, with a
+    live Symbolic in its arguments.
+    """
+    from pipda import FunctionCall, evaluate_expr
+    from pipda.utils import has_expr
+
+    f = Symbolic()
+
+    # has_expr
+    assert has_expr(frozenset([f])) is True
+    assert has_expr(frozenset()) is False
+    assert has_expr(frozenset([1, 2])) is False
+    assert has_expr(frozenset([f])) == has_expr(set([f]))
+
+    # evaluate_expr descends, and keeps the container type
+    out = evaluate_expr(frozenset([f]), 42, Context.EVAL)
+    assert out == frozenset({42})
+    assert type(out) is frozenset
+    assert evaluate_expr(frozenset([1, 2]), 42, Context.EVAL) == frozenset(
+        {1, 2}
+    )
+
+    # a nested frozenset inside a tuple is reached too
+    nested = evaluate_expr((frozenset([f]),), 7, Context.EVAL)
+    assert nested == (frozenset({7}),)
+
+    # a registered function defers, exactly as it does for set
+    @register_func
+    def take(xs):
+        return xs
+
+    call = take(frozenset([f]))
+    assert isinstance(call, FunctionCall)
+    assert call._pipda_eval(9, Context.EVAL) == frozenset({9})
+    assert take({f})._pipda_eval(9, Context.EVAL) == {9}

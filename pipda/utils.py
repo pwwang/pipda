@@ -132,7 +132,7 @@ def evaluate_expr(
         # allow customized classes
         return expr._pipda_eval(data, context)
 
-    if isinstance(expr, (tuple, list, set)):
+    if isinstance(expr, (tuple, list, set, frozenset)):
         # In case it's subclass
         return expr.__class__(
             (evaluate_expr(elem, data, context) for elem in expr)
@@ -166,6 +166,7 @@ def has_expr(expr: Any) -> bool:
 @has_expr.register(tuple)
 @has_expr.register(list)
 @has_expr.register(set)
+@has_expr.register(frozenset)
 def _(expr: Any) -> Any:
     return any(has_expr(elem) for elem in expr)
 

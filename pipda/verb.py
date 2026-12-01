@@ -153,7 +153,10 @@ def register_verb(
             f"`{wrapper.__name__}` is not implemented by the given backend."
         )
 
-    if not isinstance(cls, (list, tuple, set)) and cls is not TypeHolder:
+    if (
+        not isinstance(cls, (list, tuple, set, frozenset))
+        and cls is not TypeHolder
+    ):
         cls = (cls,)  # type: ignore
 
     registry = OrderedDict(
@@ -264,7 +267,7 @@ def register_verb(
         if backend not in registry:
             registry[backend] = singledispatch(_backend_generic)
 
-        if isinstance(cls, (tuple, list, set)):
+        if isinstance(cls, (tuple, list, set, frozenset)):
             for c in cls:
                 registry[backend].register(c, func)
         else:
