@@ -9,6 +9,7 @@ from .verb import VerbCall, register_verb
 from .piping import (
     register_piping,
     patch_classes,
+    unpatch_classes,
     patch_django,
     patch_pandas,
     patch_polars,
@@ -31,6 +32,7 @@ __all__ = [
     "FunctionCall",
     "register_func",
     "patch_classes",
+    "unpatch_classes",
     "Operator",
     "OperatorCall",
     "register_operator",
