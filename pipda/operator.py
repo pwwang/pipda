@@ -68,6 +68,13 @@ class Operator:
     """
 
     def __getattr__(self, name: str) -> Callable:
+        if name not in OPERATORS:
+            # __getattr__ must raise AttributeError so that hasattr() and
+            # getattr(..., default) keep working.
+            raise AttributeError(
+                f"{self.__class__.__name__!r} object has no attribute {name!r}"
+            )
+
         if not OPERATORS[name][1]:
             # not a right operator (e.g. radd)
             return getattr(operator, name)

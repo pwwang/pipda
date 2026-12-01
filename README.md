@@ -88,9 +88,7 @@ df >> mutate(z=f.x)
 # dependent=True makes the `data` argument invisible while calling
 @register_verb(pd.DataFrame, context=Context.EVAL, dependent=True)
 def if_else(data, cond, true, false):
-    cond.loc[cond.isin([True]), ] = true
-    cond.loc[cond.isin([False]), ] = false
-    return cond
+    return cond.map({True: true, False: false})
 
 # The function is then also a singledispatch generic function
 

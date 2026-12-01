@@ -123,6 +123,13 @@ class Expression(ABC):
             # Avoid recursion
             raise AttributeError
 
+        if name.startswith("__") and name.endswith("__"):
+            # Dunder lookups are protocol probes (copy, pickle, numpy, ...),
+            # not column references. Returning a ReferenceAttr here makes
+            # those protocols misbehave (e.g. copy.deepcopy returns a
+            # FunctionCall). Use `f["__name__"]` to reference such a column.
+            raise AttributeError(name)
+
         from .reference import ReferenceAttr
         return ReferenceAttr(self, name)
 

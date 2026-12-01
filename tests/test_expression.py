@@ -161,3 +161,26 @@ def test_register_ufunc():
     assert out == 4
 
     register_array_ufunc(old_ufunc)
+
+
+def test_dunder_not_a_reference():
+    """Dunder lookups are protocol probes, not column references.
+
+    Returning a ReferenceAttr for them makes copy/pickle/numpy protocols
+    silently misbehave, so they must raise AttributeError.
+    """
+    import copy
+
+    f = Symbolic()
+    expr = f.A
+
+    for dunder in ("__deepcopy__", "__copy__", "__array_priority__"):
+        with pytest.raises(AttributeError):
+            getattr(expr, dunder)
+
+    # copy protocols therefore leave the expression untouched
+    assert isinstance(copy.copy(expr), ReferenceAttr)
+    assert isinstance(copy.deepcopy(expr), ReferenceAttr)
+
+    # a real attribute still becomes a reference
+    assert isinstance(expr.B, ReferenceAttr)

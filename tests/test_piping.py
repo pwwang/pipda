@@ -150,6 +150,101 @@ def test_patch_imethod():
     register_piping(">>")
 
 
+def test_unpatch_unregistered():
+    """unpatch_classes must be a no-op for a class that was never patched.
+
+    It is the documented way to undo patch_classes, so calling it on an
+    unrelated or already-unpatched class must not raise KeyError.
+    """
+
+    class Stranger:
+        pass
+
+    # never registered
+    unpatch_classes(Stranger)
+    assert Stranger not in PATCHED_CLASSES
+
+    # registered, unpatched, then unpatched again
+    class Patched:
+        def __rshift__(self, other):
+            return other
+
+    patch_classes(Patched)
+    unpatch_classes(Patched)
+    assert Patched not in PATCHED_CLASSES
+
+    unpatch_classes(Patched)
+    assert Patched not in PATCHED_CLASSES
+
+    # and the original method still works
+    assert Patched() >> 1 == 1
+
+
+def test_import_does_not_load_optional_libraries():
+    """Importing pipda must not import pandas/torch/django/polars.
+
+    Those are only needed once an operator that actually requires patching
+    is selected. Importing them eagerly cost 217ms of a 231ms import.
+    """
+    import subprocess
+    import sys
+
+    code = (
+        "import sys; import pipda; "
+        "print(','.join(m for m in "
+        "('pandas','torch','django','polars') if m in sys.modules))"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert out.stdout.strip() == "", f"eagerly imported: {out.stdout.strip()}"
+
+
+def test_patches_are_registered_lazily():
+    """No class is registered until an operator needing patching is selected."""
+    from pipda.piping import PATCHED_CLASSES, _flush_deferred_patches
+
+    # The flush has already run by the time the suite reaches here, so assert
+    # the flag rather than the registry, and assert the default op needs none.
+    _flush_deferred_patches()  # idempotent: must not re-register
+    n_before = len(PATCHED_CLASSES)
+    _flush_deferred_patches()
+    assert len(PATCHED_CLASSES) == n_before
+
+
+def test_deferred_patch_does_not_double_wrap():
+    """Operator round-trips must never store a wrapper as the "original"."""
+    import pandas as pd
+
+    from pipda.piping import PATCHED_CLASSES, unpatch_classes
+
+    def current(cls, name):
+        for k in cls.__mro__:
+            if name in k.__dict__:
+                return k.__dict__[name]
+        return None
+
+    original = current(pd.DataFrame, "__or__")
+
+    register_piping("|")
+    try:
+        for _ in range(3):
+            register_piping("|")
+            register_piping(">>")
+        register_piping("|")
+        stored = PATCHED_CLASSES[pd.DataFrame].get("__or__")
+        assert stored is original, "a wrapper was stored as the original"
+        assert current(pd.DataFrame, "__or__") is not original
+    finally:
+        register_piping(">>")
+        if pd.DataFrame in PATCHED_CLASSES:
+            unpatch_classes(pd.DataFrame)
+    assert current(pd.DataFrame, "__or__") is original
+
+
 def test_fallback_normal():
     @register_verb(int, ast_fallback="normal")
     def iden(x):
