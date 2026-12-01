@@ -10,6 +10,8 @@
   so `copy.copy`/`copy.deepcopy` and other protocols behave
 - ✨ Export `unpatch_classes` from the package root
 - 🔥 Remove a write-only `backends` dict in `register_verb`
+- 📝 Rewrite the README `if_else` example: assigning into a bool Series
+  raises `TypeError` on pandas 3.0
 
 ## 0.14.1
 
