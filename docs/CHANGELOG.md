@@ -1,5 +1,25 @@
 # Change Log
 
+## Unreleased
+
+- ✨ `unpatch_pandas()`, `unpatch_torch()`, `unpatch_django()` and
+  `unpatch_polars()` — every `patch_*` helper now has its counterpart, and both
+  read their class list from one private getter, so undoing a patch no longer
+  means restating its class list by hand
+- 🩹 Export all eight `patch_*` / `unpatch_*` helpers from the package root;
+  four of them were missing from `__all__`, so `from pipda import *` dropped
+  them
+- 🩹 A deferred `register_func(dispatchable=...)` call now dispatches on the
+  same argument types as a direct call. Modes `"kwargs"` and `"all"` used to
+  resolve to a different implementation once an `Expression` argument made the
+  call deferred, and `"all"` could raise `NotImplementedError`
+- 🩹 A single-input ufunc of the piping operator (`np.right_shift.reduce(f)`)
+  raises `IndexError` no longer; it now defers like any other expression
+- 🔥 Remove `docs/requirements.txt` and `.codesandbox/Dockerfile`, both
+  unreferenced since the docs moved to uv and the project left poetry
+- 📝 Repair four documentation examples that did not run (a stray indent, two
+  missing imports, and an omitted `kind` argument) and one documented output
+
 ## 0.14.2
 
 - 🩹 `Operator.__getattr__` raises `AttributeError`, not `KeyError`, so

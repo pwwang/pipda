@@ -104,4 +104,61 @@ def add(x, y):
 1 | add(2)  # 3
 ```
 
+## Patching the classes of other libraries
+
+`>>` needs no patching: pandas, polars, torch and django do not define
+`__rshift__`, so Python falls through to `__rrshift__` on the pipeable call by
+itself. The other operators (`|`, `//`, `@`, `%`, `&`, `^`) do need it for any
+class that already defines its own version, because that method would win.
+
+The classes pipda knows about are registered the first time an operator that
+needs patching is selected. You can also drive it yourself:
+
+```python
+from pipda import patch_pandas, unpatch_pandas
+
+patch_pandas()     # patch pandas.DataFrame, Series, Index and Categorical
+unpatch_pandas()   # restore exactly those, without restating the list
+
+# the same pair exists for the optional libraries:
+#   patch_torch / unpatch_torch
+#   patch_django / unpatch_django
+#   patch_polars / unpatch_polars
+# and for your own classes:
+#   patch_classes(MyClass) / unpatch_classes(MyClass)
+```
+
+Both halves of each pair read the class list from the same place, so a class
+added to `patch_pandas()` is restored by `unpatch_pandas()` automatically.
+
+```python
+class MyClass:
+    def __init__(self, v=1):
+        self.v = v
+
+    def transformed(self):
+        return self.v * 10
+
+    def __or__(self, other):        # already defined, and it wins
+        return ("native-or", other)
+
+
+@register_verb(MyClass)
+def my_verb(data):
+    return data.transformed()
+
+
+register_piping("|")
+
+MyClass() | my_verb()    # ('native-or', VerbCall(...))  -- __or__ won
+patch_classes(MyClass)
+MyClass() | my_verb()    # 10                          -- the pipe now works
+unpatch_classes(MyClass)
+MyClass() | my_verb()    # ('native-or', VerbCall(...))  -- restored
+MyClass() | 1            # ('native-or', 1)             -- still MyClass's own
+```
+
+A class you never patched, or one you already unpatched, is a no-op rather than
+an error, so cleanup paths can call `unpatch_*` unconditionally.
+
 [1]: https://github.com/alexmojaki/executing
