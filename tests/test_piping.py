@@ -150,6 +150,36 @@ def test_patch_imethod():
     register_piping(">>")
 
 
+def test_unpatch_unregistered():
+    """unpatch_classes must be a no-op for a class that was never patched.
+
+    It is the documented way to undo patch_classes, so calling it on an
+    unrelated or already-unpatched class must not raise KeyError.
+    """
+
+    class Stranger:
+        pass
+
+    # never registered
+    unpatch_classes(Stranger)
+    assert Stranger not in PATCHED_CLASSES
+
+    # registered, unpatched, then unpatched again
+    class Patched:
+        def __rshift__(self, other):
+            return other
+
+    patch_classes(Patched)
+    unpatch_classes(Patched)
+    assert Patched not in PATCHED_CLASSES
+
+    unpatch_classes(Patched)
+    assert Patched not in PATCHED_CLASSES
+
+    # and the original method still works
+    assert Patched() >> 1 == 1
+
+
 def test_fallback_normal():
     @register_verb(int, ast_fallback="normal")
     def iden(x):

@@ -99,6 +99,9 @@ def unpatch_classes(*classes: Type) -> None:
         classes: The classes to unpatch
     """
     for kls in classes:
+        if kls not in PATCHED_CLASSES:
+            # Never registered (or already unpatched): nothing to restore.
+            continue
         if PATCHED_CLASSES[kls]:
             _unpatch_cls_operator(kls, PipeableCall.PIPING)
         # Don't patch it in the future
