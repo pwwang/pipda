@@ -163,8 +163,6 @@ def register_verb(
             )
         }
     )
-    # implementation => backend
-    backends: Dict[Callable, str] = {}
     # backend => implementation
     favorables: Dict[str, Callable] = {}
     # # cannot create weak reference to 'numpy.ufunc' object
@@ -217,7 +215,6 @@ def register_verb(
             if favorables.get(backend) is fun:
                 favored_found = True
 
-            backends[fun] = backend
             impls.append((backend, fun))
 
         if not impls:
