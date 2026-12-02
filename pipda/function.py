@@ -16,6 +16,7 @@ from .utils import (
     is_piping,
 )
 from .expression import Expression
+from .verb import VerbCall
 
 if TYPE_CHECKING:
     from .context import ContextType
@@ -432,8 +433,6 @@ def register_func(
             ast_fb = kwargs.pop("__ast_fallback", wrapper.ast_fallback)
 
             if is_piping(wrapper.__name__, ast_fb):
-                from .verb import VerbCall
-
                 return VerbCall(wrapper, *args, **kwargs)
 
         # Not pipeable

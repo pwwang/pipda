@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- ⚡ `is_piping()` caches its AST decision per call site, so a piping verb or
+  pipeable function no longer re-runs `executing` on every call. The cache
+  stores the operator node rather than a boolean, so `register_piping()`
+  changes still take effect, and a stack too shallow for `sys._getframe(2)`
+  now follows the configured `ast_fallback` instead of raising `ValueError`
 - ✨ `unpatch_pandas()`, `unpatch_torch()`, `unpatch_django()` and
   `unpatch_polars()` — every `patch_*` helper now has its counterpart, and both
   read their class list from one private getter, so undoing a patch no longer
