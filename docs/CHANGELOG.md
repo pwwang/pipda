@@ -1,6 +1,6 @@
 # Change Log
 
-## Unreleased
+## 0.15.0
 
 - ⚡ `is_piping()` caches its AST decision per call site, so a piping verb or
   pipeable function no longer re-runs `executing` on every call. The cache
