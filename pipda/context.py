@@ -80,15 +80,29 @@ class ContextEval(ContextBase):
 
 class ContextPending(ContextBase):
     """Pending context, don't evaluate the expression,
-    awaiting next avaiable context"""
+    awaiting next avaiable context
 
-    def getattr(self, parent: Any, ref: str, level: int) -> str:
-        """Get the `ref` directly, regardless of `data`"""
-        raise ContextError("Pending context cannot be used for evaluation.")
+    References are handed back unchanged rather than evaluated, so an
+    expression survives until a caller picks a context that resolves it.
+    `evaluate_expr` returns expressions untouched under this context, which is
+    what keeps `parent` symbolic when a reference is rebuilt here.
+    """
+
+    def getattr(self, parent: Any, ref: str, level: int) -> Any:
+        """Rebuild `f.A` without evaluating it"""
+        from .reference import ReferenceAttr
+
+        return ReferenceAttr(parent, ref)
 
     def getitem(self, parent: Any, ref: Any, level: int) -> Any:
-        """Get the `ref` directly, which is already evaluated by `f[ref]`"""
-        raise ContextError("Pending context cannot be used for evaluation.")
+        """Rebuild `f[ref]` without evaluating it
+
+        `ref` has already been through the `ref` property of this context,
+        which is this context itself, so it is left untouched as well.
+        """
+        from .reference import ReferenceItem
+
+        return ReferenceItem(parent, ref)
 
 
 class Context(Enum):

@@ -16,7 +16,7 @@ from .utils import (
     update_user_wrapper,
     is_piping,
 )
-from .context import ContextPending, ContextType
+from .context import ContextType
 from .piping import PipeableCall
 
 
@@ -69,9 +69,10 @@ class VerbCall(PipeableCall):
 
         if isinstance(context, Enum):
             context = context.value
-        if isinstance(context, ContextPending):
-            return func(data, *self._pipda_args, **self._pipda_kwargs)
 
+        # PENDING defers per argument (see evaluate_expr), so the arguments
+        # still arrive unevaluated here -- but each keeps its own context,
+        # which is what makes kw_context usable together with PENDING.
         args = (evaluate_expr(arg, data, context) for arg in self._pipda_args)
         kwargs = {
             key: evaluate_expr(val, data, kw_context.get(key, context))
@@ -153,7 +154,10 @@ def register_verb(
             f"`{wrapper.__name__}` is not implemented by the given backend."
         )
 
-    if not isinstance(cls, (list, tuple, set)) and cls is not TypeHolder:
+    if (
+        not isinstance(cls, (list, tuple, set, frozenset))
+        and cls is not TypeHolder
+    ):
         cls = (cls,)  # type: ignore
 
     registry = OrderedDict(
@@ -264,7 +268,7 @@ def register_verb(
         if backend not in registry:
             registry[backend] = singledispatch(_backend_generic)
 
-        if isinstance(cls, (tuple, list, set)):
+        if isinstance(cls, (tuple, list, set, frozenset)):
             for c in cls:
                 registry[backend].register(c, func)
         else:

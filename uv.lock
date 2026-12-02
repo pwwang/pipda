@@ -1496,7 +1496,7 @@ wheels = [
 
 [[package]]
 name = "mkapi-fix"
-version = "0.1.2"
+version = "0.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jinja2" },
@@ -1504,9 +1504,9 @@ dependencies = [
     { name = "markdown", version = "3.10.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.10.*'" },
     { name = "markdown", version = "3.11.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dc/86/758eec6e9b17cc2c087037c663aca91f19677cb37efdc106ef4a449dc6f5/mkapi_fix-0.1.2.tar.gz", hash = "sha256:baccab62a330d55e7da41eea190a86383db4914c8a33b5ebf1989afdadd78646", size = 34920, upload-time = "2026-05-04T17:47:36.712Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/5c/3b73c9d626d16ff8aedb6034f10c59c139de1e4153d552ebb8c766ebdb03/mkapi_fix-0.1.3.tar.gz", hash = "sha256:f648350b1bc090d6a813461c2cc1ce03a09f87ed741d1a647f975782ce65ced5", size = 35022, upload-time = "2026-12-02T02:41:30.084Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6c/66/5547b1a356785573e1d7c07d5a2ed686fcaf9d682ea689b2d278e054e40f/mkapi_fix-0.1.2-py3-none-any.whl", hash = "sha256:1479ec0912036f2bcab4150bae0d719b4b6e060e7fbc6d0ee46b5673e5acac72", size = 45343, upload-time = "2026-05-04T17:47:35.568Z" },
+    { url = "https://files.pythonhosted.org/packages/23/59/860f9598aedc31d75a256523f403bf6af45510065b32cc50cf3b4044a4d7/mkapi_fix-0.1.3-py3-none-any.whl", hash = "sha256:393aeb791116ae5a052250962125398e782153417bd1336a35aec3db392af02f", size = 45371, upload-time = "2026-12-02T02:41:28.931Z" },
 ]
 
 [[package]]
@@ -2394,7 +2394,7 @@ dev = [
 ]
 docs = [
     { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "mkapi-fix", specifier = ">=0.1.1" },
+    { name = "mkapi-fix", specifier = ">=0.1.3" },
     { name = "mkdocs", specifier = ">=1.6.1" },
     { name = "mkdocs-material", specifier = ">=9.7.6" },
     { name = "pymdown-extensions", specifier = ">=10.21.2" },

@@ -16,6 +16,7 @@ from .utils import (
     is_piping,
 )
 from .expression import Expression
+from .verb import VerbCall
 
 if TYPE_CHECKING:
     from .context import ContextType
@@ -101,7 +102,7 @@ class FunctionCall(Expression):
                 impl = func.dispatch(backend=self._pipda_backend)
             elif functype == "dispatchable":
                 impl = func.dispatch(
-                    *(arg.__class__ for arg in args),
+                    *func.dispatch_types(args, kwargs),
                     backend=self._pipda_backend,
                 )
 
@@ -204,7 +205,10 @@ def register_func(
             f"`{wrapper.__name__}` is not implemented by the given backend."
         )
 
-    if not isinstance(cls, (list, tuple, set)) and cls is not TypeHolder:
+    if (
+        not isinstance(cls, (list, tuple, set, frozenset))
+        and cls is not TypeHolder
+    ):
         cls = (cls,)  # type: ignore
 
     if dispatchable:
@@ -330,6 +334,23 @@ def register_func(
 
         return impls[0][1]
 
+    def dispatch_types(args, kwargs):
+        """The argument types to dispatch on, for each `dispatchable` mode.
+
+        Shared by the immediate and the deferred call paths so one mode cannot
+        resolve differently depending on whether an Expression is involved.
+        """
+        if dispatchable == "first":
+            return (args[0].__class__,) if args else (type(None),)
+        if dispatchable == "args":
+            return tuple(arg.__class__ for arg in args)
+        if dispatchable == "kwargs":
+            return tuple(arg.__class__ for arg in kwargs.values())
+        # True or "all": every argument takes part
+        return tuple(arg.__class__ for arg in args) + tuple(
+            arg.__class__ for arg in kwargs.values()
+        )
+
     def get_context(impl, default=None):
         """Get the context of the implementation
 
@@ -389,7 +410,7 @@ def register_func(
             if backend not in registry:
                 registry[backend] = singledispatch(_backend_generic)
 
-            if isinstance(cls, (tuple, list, set)):
+            if isinstance(cls, (tuple, list, set, frozenset)):
                 for c in cls:
                     registry[backend].register(c, func)
             else:
@@ -412,8 +433,6 @@ def register_func(
             ast_fb = kwargs.pop("__ast_fallback", wrapper.ast_fallback)
 
             if is_piping(wrapper.__name__, ast_fb):
-                from .verb import VerbCall
-
                 return VerbCall(wrapper, *args, **kwargs)
 
         # Not pipeable
@@ -425,24 +444,8 @@ def register_func(
 
         if not dispatchable:
             func = dispatch(backend=backend)
-        elif dispatchable == "first":
-            func = dispatch(args[0].__class__, backend=backend)
-        elif dispatchable == "args":
-            func = dispatch(
-                *(arg.__class__ for arg in args),
-                backend=backend,
-            )
-        elif dispatchable == "kwargs":
-            func = dispatch(
-                *(arg.__class__ for arg in kwargs.values()),
-                backend=backend,
-            )
-        else:  # all
-            func = dispatch(
-                *(arg.__class__ for arg in args),
-                *(arg.__class__ for arg in kwargs.values()),
-                backend=backend,
-            )
+        else:
+            func = dispatch(*dispatch_types(args, kwargs), backend=backend)
 
         return func(*args, **kwargs)
 
@@ -459,6 +462,7 @@ def register_func(
     wrapper.dispatch = dispatch
     wrapper.register = register
     wrapper.get_context = get_context
+    wrapper.dispatch_types = dispatch_types
     wrapper.ast_fallback = ast_fallback
     wrapper.favorables = MappingProxyType(favorables)
 

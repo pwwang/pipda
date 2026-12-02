@@ -163,60 +163,105 @@ def register_piping(op: str) -> None:
     _patch_all(op)
 
 
-def patch_pandas() -> None:
-    """Patch pandas to work with pipda piping"""
+def _pandas_classes() -> tuple[Type, ...]:
+    """The pandas and modin classes pipda patches, or () if not installed."""
+    classes: list[Type] = []
     try:
         import pandas  # type: ignore
-        patch_classes(
+
+        classes += [
             pandas.DataFrame,
             pandas.Series,
             pandas.Index,
             pandas.Categorical,
-        )
+        ]
     except ImportError:
         pass
 
     try:  # pragma: no cover
-        from modin import pandas  # pyright: ignore
-        patch_classes(
-            pandas.DataFrame,
-            pandas.Series,
-            pandas.Index,
-            pandas.Categorical,
-        )
+        from modin import pandas as modin_pandas  # pyright: ignore
+
+        classes += [
+            modin_pandas.DataFrame,
+            modin_pandas.Series,
+            modin_pandas.Index,
+            modin_pandas.Categorical,
+        ]
     except ImportError:
         pass
+
+    return tuple(classes)
+
+
+def _torch_classes() -> tuple[Type, ...]:
+    """The torch classes pipda patches, or () if not installed."""
+    try:  # pragma: no cover
+        import torch  # pyright: ignore
+    except ImportError:
+        return ()
+    return (torch.Tensor,)
+
+
+def _django_classes() -> tuple[Type, ...]:
+    """The django classes pipda patches, or () if not installed."""
+    try:  # pragma: no cover
+        from django.db.models import query  # pyright: ignore
+    except ImportError:
+        return ()
+    return (query.QuerySet,)
+
+
+def _polars_classes() -> tuple[Type, ...]:
+    """The polars classes pipda patches, or () if not installed."""
+    try:  # pragma: no cover
+        import polars  # pyright: ignore
+    except ImportError:
+        return ()
+    return (polars.DataFrame, polars.Series, polars.LazyFrame)
+
+
+def patch_pandas() -> None:
+    """Patch pandas to work with pipda piping"""
+    patch_classes(*_pandas_classes())
+
+
+def unpatch_pandas() -> None:
+    """Restore the classes patched by `patch_pandas()`
+
+    The counterpart of `patch_pandas()`, so undoing it does not require
+    restating the class list.
+    """
+    unpatch_classes(*_pandas_classes())
 
 
 def patch_torch() -> None:
     """Patch torch to work with pipda piping"""
-    try:  # pragma: no cover
-        import torch  # pyright: ignore
-        patch_classes(torch.Tensor)
-    except ImportError:
-        pass
+    patch_classes(*_torch_classes())
+
+
+def unpatch_torch() -> None:
+    """Restore the classes patched by `patch_torch()`"""
+    unpatch_classes(*_torch_classes())
 
 
 def patch_django() -> None:
     """Patch django to work with pipda piping"""
-    try:  # pragma: no cover
-        from django.db.models import query  # pyright: ignore
-        patch_classes(query.QuerySet)
-    except ImportError:
-        pass
+    patch_classes(*_django_classes())
+
+
+def unpatch_django() -> None:
+    """Restore the classes patched by `patch_django()`"""
+    unpatch_classes(*_django_classes())
 
 
 def patch_polars() -> None:
     """Patch polars to work with pipda piping"""
-    try:  # pragma: no cover
-        import polars  # pyright: ignore
-        patch_classes(
-            polars.DataFrame,
-            polars.Series,
-            polars.LazyFrame,
-        )
-    except ImportError:
-        pass
+    patch_classes(*_polars_classes())
+
+
+def unpatch_polars() -> None:
+    """Restore the classes patched by `patch_polars()`"""
+    unpatch_classes(*_polars_classes())
 
 
 # Importing pipda must not import pandas, torch, django or polars: that cost
@@ -227,12 +272,25 @@ _deferred_patches_done = False
 
 
 def _flush_deferred_patches() -> None:
-    """Register the classes of the optional libraries, once."""
+    """Register the classes of the optional libraries, once.
+
+    The flag is set only after every library has been registered. Setting it
+    first left it True with nothing registered when a patch_* raised, and every
+    later operator switch then short-circuited on it -- so one broken optional
+    library permanently disabled patching, surfacing only as `not implemented
+    by the given backend`. Retrying is safe because patch_classes() skips a
+    class it has already patched.
+
+    A library that is not installed at this point is skipped for the rest of
+    the process. Install it first, or call patch_pandas() and friends
+    explicitly, which are not gated by this flag.
+    """
     global _deferred_patches_done
     if _deferred_patches_done:
         return
-    _deferred_patches_done = True
+
     patch_pandas()
     patch_torch()
     patch_django()
     patch_polars()
+    _deferred_patches_done = True

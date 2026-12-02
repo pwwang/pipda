@@ -18,6 +18,9 @@ pre-commit run --all-files
 
 # Build (uses hatchling + uv)
 uv build
+
+# Docs (index.md is generated from README, as the docs workflow does)
+(cd docs && cp ../README.md index.md) && uv run mkdocs build --strict
 ```
 
 ## Architecture

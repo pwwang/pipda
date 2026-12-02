@@ -382,3 +382,116 @@ def test_dispatchable_first():
 
     out = func(2, "a")
     assert out == 1 and isinstance(out, int)
+
+
+def test_deferred_dispatchable_kwargs_matches_immediate():
+    """A deferred call must dispatch on the same argument types as a direct one.
+
+    `dispatchable="kwargs"` decides from the keyword-argument types. The
+    deferred path used to dispatch on positional types only, so the same call
+    resolved to a different implementation once an Expression argument made it
+    deferred.
+    """
+    f = Symbolic()
+
+    @register_func(cls=int, dispatchable="kwargs")
+    def kw(x, y):
+        return "default-int"
+
+    @kw.register(str)
+    def _(x, y):
+        return "str-impl"
+
+    assert kw(2, y="a") == "str-impl"
+    deferred = kw(2, y=f["k"])
+    assert isinstance(deferred, FunctionCall)
+    assert deferred._pipda_eval({"k": "a"}, Context.EVAL) == "str-impl"
+
+    assert kw("z", y=2) == "default-int"
+    deferred = kw("z", y=f["k"])
+    assert deferred._pipda_eval({"k": 2}, Context.EVAL) == "default-int"
+
+
+def test_deferred_dispatchable_all_matches_immediate():
+    """`dispatchable="all"` must consider keyword arguments on both paths."""
+    f = Symbolic()
+
+    @register_func(cls=int, dispatchable="all")
+    def every(x, y=None):
+        return "default-int"
+
+    @every.register(str)
+    def _(x, y=None):
+        return "str-impl"
+
+    assert every(1.5, y="a") == "str-impl"
+    deferred = every(1.5, y=f["k"])
+    assert deferred._pipda_eval({"k": "a"}, Context.EVAL) == "str-impl"
+
+
+def test_dispatch_types_modes():
+    """`dispatch_types` reports the types each mode dispatches on."""
+    @register_func(cls=int, dispatchable="first")
+    def first(x, y):
+        return 0
+
+    assert first.dispatch_types((1, "a"), {}) == (int,)
+    assert first.dispatch_types((), {}) == (type(None),)
+
+    @register_func(cls=int, dispatchable="args")
+    def argsonly(x, y):
+        return 0
+
+    assert argsonly.dispatch_types((1, "a"), {"k": 1.0}) == (int, str)
+
+    @register_func(cls=int, dispatchable="kwargs")
+    def kwonly(x, y):
+        return 0
+
+    assert kwonly.dispatch_types(
+        (1, "a"), {"k": 1.0, "j": b""}
+    ) == (float, bytes)
+
+    @register_func(cls=int, dispatchable=True)
+    def every(x, y=None):
+        return 0
+
+    assert every.dispatch_types((1, "a"), {"k": 1.0}) == (int, str, float)
+
+
+def test_register_func_accepts_a_frozenset_of_types():
+    """The same normalisation gap existed in register_func.
+
+    A frozenset of types must behave exactly as a set of types does. Note that
+    for a *non-dispatchable* function, `register()` replaces the single
+    implementation, so only the dispatchable path is compared here.
+    """
+
+    @register_func(cls=frozenset({int, float}), dispatchable=True)
+    def from_frozenset(x):
+        return "base"
+
+    @from_frozenset.register(str)
+    def _(x):
+        return "str"
+
+    @register_func(cls=set({int, float}), dispatchable=True)
+    def from_set(x):
+        return "base"
+
+    @from_set.register(str)
+    def _(x):
+        return "str"
+
+    for data in (1, 1.0):
+        assert from_frozenset(data) == "base"
+        assert from_frozenset(data) == from_set(data)
+    assert from_frozenset("s") == "str"
+    assert from_frozenset("s") == from_set("s")
+
+    # non-dispatchable: a frozenset of types is accepted, like a set
+    @register_func(cls=frozenset({int, float}))
+    def plain_frozen(x):
+        return "plain"
+
+    assert plain_frozen(1) == "plain"

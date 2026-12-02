@@ -51,7 +51,7 @@ def increment(data):
 increment(1)  # 2
 ```
 
-More about pipeable, see [Piping](./piping).
+More about pipeable, see [Piping](piping.md).
 
 ## Verbs are dispatchable
 
@@ -112,7 +112,7 @@ def add(data, other):
 [1, 2, 3] >> add(f[0])  # [2, 3, 4]
 ```
 
-More about contexts, see [Contexts](./contexts).
+More about contexts, see [Contexts](contexts.md).
 
 ## Verbs pass down the context if not specified in the arguments
 

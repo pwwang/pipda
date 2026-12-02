@@ -1,5 +1,54 @@
 # Change Log
 
+## Unreleased
+
+- ⚡ `is_piping()` caches its AST decision per call site, so a piping verb or
+  pipeable function no longer re-runs `executing` on every call. The cache
+  stores the operator node rather than a boolean, so `register_piping()`
+  changes still take effect, and a stack too shallow for `sys._getframe(2)`
+  now follows the configured `ast_fallback` instead of raising `ValueError`
+- ✨ `unpatch_pandas()`, `unpatch_torch()`, `unpatch_django()` and
+  `unpatch_polars()` — every `patch_*` helper now has its counterpart, and both
+  read their class list from one private getter, so undoing a patch no longer
+  means restating its class list by hand
+- 🩹 Export all eight `patch_*` / `unpatch_*` helpers from the package root;
+  four of them were missing from `__all__`, so `from pipda import *` dropped
+  them
+- 🩹 A deferred `register_func(dispatchable=...)` call now dispatches on the
+  same argument types as a direct call. Modes `"kwargs"` and `"all"` used to
+  resolve to a different implementation once an `Expression` argument made the
+  call deferred, and `"all"` could raise `NotImplementedError`
+- 🩹 A single-input ufunc of the piping operator (`np.right_shift.reduce(f)`)
+  raises `IndexError` no longer; it now defers like any other expression
+- 💥 `Context.PENDING` now genuinely defers instead of raising. `f.A`, `f["a"]`
+  and `evaluate_expr(...)` all hand the expression back untouched, so the
+  context composes with `kw_context`, with a direct `evaluate_expr` call and
+  with nested calls. Before, only `VerbCall` honoured it, via a whole-call
+  short-circuit; anything else that reached a pending reference raised
+  `ContextError`, and a `kw_context={"x": Context.PENDING}` was unusable.
+  A per-keyword `EVAL` context on a pending verb also used to be ignored
+  silently, handing back expressions where values were expected
+- 🩹 The lazy class-patching flush marks itself done only after it succeeds.
+  A `patch_*` helper that raised left the one-shot flag already set, so every
+  later operator switch skipped registration for the rest of the process and
+  only a misleading "not implemented by the given backend" surfaced. A pandas
+  built against a different numpy raises `ValueError` at import, which is one
+  way to hit it
+- 🩹 Handle `frozenset` wherever `set` was handled: an `Expression` inside one
+  is now evaluated (it used to leak through, so a registered function ran
+  immediately instead of deferring), and a frozenset of types is accepted by
+  `register_verb` / `register_func` instead of raising `TypeError`
+- 🔥 Remove `docs/requirements.txt` and `.codesandbox/Dockerfile`, both
+  unreferenced since the docs moved to uv and the project left poetry
+- 📝 Repair four documentation examples that did not run (a stray indent, two
+  missing imports, and an omitted `kind` argument) and one documented output
+- 📝 Fix four documentation links (`./backends`, `./contexts`, `./piping`)
+  that pointed at no page so they resolve to `backends.md`, `contexts.md`, and
+  `piping.md`
+- 📝 The `docs` build now relies on `mkapi-fix>=0.1.3`, which declares API
+  anchor ids in the generated Markdown, removing the local `mkdocs_hooks.py`
+  workaround
+
 ## 0.14.2
 
 - 🩹 `Operator.__getattr__` raises `AttributeError`, not `KeyError`, so

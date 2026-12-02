@@ -34,14 +34,15 @@ To register a function, use `register_func` function/decorator. Here are the arg
     - piping_warning - Suppose piping call, but show a warning
     - normal_warning - Suppose normal call, but show a warning
     - raise - Raise an error
-- dispatchable: If True, the function will be registered as a dispatchable
-    function, which means it will be dispatched using the types of
-    positional arguments.
-- dispatch_args: Which arguments to use for dispatching.
+- dispatchable: If True or a mode string, the function is registered as a
+    dispatchable function, which means it will be dispatched using the types
+    of the arguments. The mode picks which arguments decide:
+    - True or "all" - Use all arguments
     - "first" - Use the first argument
     - "args" - Use all positional arguments
     - "kwargs" - Use all keyword arguments
-    - "all" - Use all arguments
+
+    If False, the function is not dispatchable.
 - pipeable: If True, the function will work like a verb when a data is
     piping in. If dispatchable, the first argument will be used to
     dispatch the implementation.
@@ -58,13 +59,13 @@ One could register functions as plain functions, which means they will be called
 
 The reason to allow plain functions is that we could have multiple implementations for different backends for plain functions.
 
-See [Backends](./backends) for more details.
+See [Backends](backends.md) for more details.
 
 ## Dispatchable functions
 
 One could register functions as dispatchable functions, which means they will be dispatched using the type of the first argument, the types of positional arguments, the types of of the keyword arguments, or the types of all arguments.
 
-The types are determined after the arguments are evaluated. One could specify the context for evaluation of the arguments. See [Contexts](./contexts) for more details. If not specified, the context passed down from the verb will be used. One could also specify the context for the function and kw_context for the keyword arguments.
+The types are determined after the arguments are evaluated. One could specify the context for evaluation of the arguments. See [Contexts](contexts.md) for more details. If not specified, the context passed down from the verb will be used. One could also specify the context for the function and kw_context for the keyword arguments.
 
 Once an implementation is found, the later arguments will be ignored. If no implementation is found, the default implementation (that raises `NotImplementedError`) will be used.
 
@@ -119,7 +120,7 @@ def rep(x, y):
 def _(x, y):
     return x * y
 
-rep("1", y=2)  # 11
+rep("1", y=2)  # "11"
 rep("1", y="2")  # "12"
 ```
 
@@ -128,7 +129,7 @@ Using the types of all arguments:
 ```python
 from pipda import register_func
 
-@register_func(cls=str, dispatchable="kwargs")
+@register_func(cls=str, dispatchable="all")
 def rep(x, y):
     return x + str(y)
 
