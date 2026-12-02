@@ -9,8 +9,6 @@ markdown_extensions:
         preserve_tabs: true
     - toc:
         baselevel: 2
-hooks:
-    - mkdocs_hooks.py
 plugins:
     - search # necessary for search to work
     - mkapi

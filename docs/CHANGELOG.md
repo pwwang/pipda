@@ -45,6 +45,9 @@
 - 📝 Fix four documentation links (`./backends`, `./contexts`, `./piping`)
   that pointed at no page so they resolve to `backends.md`, `contexts.md`, and
   `piping.md`
+- 📝 The `docs` build now relies on `mkapi-fix>=0.1.3`, which declares API
+  anchor ids in the generated Markdown, removing the local `mkdocs_hooks.py`
+  workaround
 
 ## 0.14.2
 
