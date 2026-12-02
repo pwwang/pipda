@@ -42,6 +42,9 @@
   unreferenced since the docs moved to uv and the project left poetry
 - 📝 Repair four documentation examples that did not run (a stray indent, two
   missing imports, and an omitted `kind` argument) and one documented output
+- 📝 Fix four documentation links (`./backends`, `./contexts`, `./piping`)
+  that pointed at no page so they resolve to `backends.md`, `contexts.md`, and
+  `piping.md`
 
 ## 0.14.2
 

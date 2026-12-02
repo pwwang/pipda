@@ -59,13 +59,13 @@ One could register functions as plain functions, which means they will be called
 
 The reason to allow plain functions is that we could have multiple implementations for different backends for plain functions.
 
-See [Backends](./backends) for more details.
+See [Backends](backends.md) for more details.
 
 ## Dispatchable functions
 
 One could register functions as dispatchable functions, which means they will be dispatched using the type of the first argument, the types of positional arguments, the types of of the keyword arguments, or the types of all arguments.
 
-The types are determined after the arguments are evaluated. One could specify the context for evaluation of the arguments. See [Contexts](./contexts) for more details. If not specified, the context passed down from the verb will be used. One could also specify the context for the function and kw_context for the keyword arguments.
+The types are determined after the arguments are evaluated. One could specify the context for evaluation of the arguments. See [Contexts](contexts.md) for more details. If not specified, the context passed down from the verb will be used. One could also specify the context for the function and kw_context for the keyword arguments.
 
 Once an implementation is found, the later arguments will be ignored. If no implementation is found, the default implementation (that raises `NotImplementedError`) will be used.
 
