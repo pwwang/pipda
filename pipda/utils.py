@@ -188,9 +188,17 @@ def evaluate_expr(
         )
 
     if isinstance(expr, dict):
+        # Keys are evaluated too: a reference used as a key is an expression
+        # like any other, and leaving it live meant it silently survived
+        # evaluation. A key that evaluates to an unhashable value raises
+        # TypeError from the dict constructor, which is the honest outcome.
         return expr.__class__(
             {
-                key: evaluate_expr(val, data, context)
+                (
+                    key
+                    if type(key) is str
+                    else evaluate_expr(key, data, context)
+                ): evaluate_expr(val, data, context)
                 for key, val in expr.items()
             }
         )
@@ -220,4 +228,8 @@ def _(expr: Any) -> Any:
 
 @has_expr.register(dict)
 def _(expr: Any) -> Any:
-    return any(has_expr(elem) for elem in expr.values())
+    # Keys count too, so a dict whose expression sits in a key is still
+    # deferred by dispatch instead of being passed through untouched.
+    return any(
+        has_expr(key) or has_expr(val) for key, val in expr.items()
+    )

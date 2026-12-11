@@ -32,6 +32,8 @@ dev = [
     "numpy>=1.20",
     "pandas>=1.4",
     "flake8>=7.3.0",
+    # the property tests in tests/test_properties.py
+    "hypothesis>=6",
     # Bounded so a lock refresh cannot move the major: the 0.14.2 lock
     # regeneration pulled mypy 2.x, whose stricter inference turned a green
     # build red with no source change.
