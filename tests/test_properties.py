@@ -14,8 +14,6 @@ Run:  pytest tests/test_properties.py -q
 """
 from __future__ import annotations
 
-import functools
-
 import pytest
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
@@ -74,7 +72,9 @@ def test_every_container_type_handles_expressions(kind):
     assert has_expr(wrapped) is True, f"has_expr missed {kind.__name__}"
 
     out = evaluate_expr(wrapped, 42, Context.EVAL)
-    assert type(out) is kind, f"{kind.__name__} changed type to {type(out).__name__}"
+    assert type(out) is kind, (
+        f"{kind.__name__} changed type to {type(out).__name__}"
+    )
     assert out == kind([42]), f"{kind.__name__} did not evaluate its member"
 
 
@@ -191,13 +191,18 @@ def test_patch_unpatch_restores_the_original_object(rounds):
         patch_classes(Target)
         assert Target.__dict__["__rshift__"] is not original
         unpatch_classes(Target)
-        assert Target.__dict__["__rshift__"] is original, "unpatch did not restore"
+        assert Target.__dict__["__rshift__"] is original, (
+            "unpatch did not restore"
+        )
 
     assert Target() >> 5 == ("orig", 5)
 
 
 @SETTINGS
-@given(doc=st.text(max_size=20), qualname=st.from_regex(r"[a-z]{1,8}", fullmatch=True))
+@given(
+    doc=st.text(max_size=20),
+    qualname=st.from_regex(r"[a-z]{1,8}", fullmatch=True),
+)
 def test_registering_leaves_the_original_function_untouched(doc, qualname):
     """67b6f21: register_verb/register_func affected the original function.
 
@@ -221,6 +226,88 @@ def test_registering_leaves_the_original_function_untouched(doc, qualname):
 # ---------------------------------------------------------------------------
 # 2. Implicit invariants
 # ---------------------------------------------------------------------------
+
+
+@SETTINGS
+@given(value=st.integers(min_value=0, max_value=9))
+def test_dict_keys_are_evaluated_like_values(value):
+    """Keys and values must be treated alike.
+
+    Before this held, only values were evaluated, so a reference used as a key
+    survived evaluation while has_expr reported False for the same dict.
+    """
+    wrapped = {f.key: f.val}
+    assert has_expr(wrapped) is True, "has_expr missed an expression key"
+
+    out = evaluate_expr(wrapped, Data(key="k", val=value), Context.EVAL)
+    assert out == {"k": value}
+    assert not any(isinstance(k, Expression) for k in out)
+
+
+@SETTINGS
+@given(value=st.integers(min_value=0, max_value=9))
+def test_dict_with_expression_only_in_a_key_is_detected(value):
+    """has_expr must report the key case even when every value is plain."""
+    wrapped = {f.key: value}
+    assert has_expr(wrapped) is True
+    out = evaluate_expr(wrapped, Data(key="k"), Context.EVAL)
+    assert out == {"k": value}
+
+
+@SETTINGS
+@given(n=st.integers(min_value=0, max_value=3))
+def test_keyword_argument_names_stay_strings(n):
+    """Evaluating dict keys must not leak into **kwargs handling.
+
+    Keyword names are Python identifiers. function.py builds kwargs with an
+    explicit key:value comprehension, so only dict *arguments* follow the new
+    rule.
+    """
+    @register_func
+    def collect(**kwargs):
+        return kwargs
+
+    f_local = Symbolic()
+    deferred = collect(**{"z": f_local.a})
+    assert isinstance(deferred, Expression), "expression value should defer"
+    out = evaluate_expr(deferred, Data(a=n), Context.EVAL)
+    assert out == {"z": n}
+    assert all(isinstance(k, str) for k in out), (
+        "a keyword name stopped being a str"
+    )
+
+
+@SETTINGS
+@given(
+    keys=st.dictionaries(
+        st.text(max_size=6), st.integers(min_value=0, max_value=9), max_size=3
+    )
+)
+def test_plain_string_keys_are_left_alone(keys):
+    """The fast path: an exact str key is never sent through evaluate_expr.
+
+    Behaviour differs from evaluating it only if the key carried _pipda_eval,
+    which an exact str cannot.
+    """
+    out = evaluate_expr(keys, Data(), Context.EVAL)
+    assert out == keys
+    assert all(type(k) is str for k in out)
+
+
+@SETTINGS
+@given(suffix=st.text(max_size=5))
+def test_string_subclass_is_still_evaluated(suffix):
+    """The fast path must not be over-broad.
+
+    A str subclass that defines _pipda_eval is a real expression holder, so it
+    has to go through evaluation even though it is a string.
+    """
+
+    class Tagged(str):
+        _pipda_eval = lambda self, data, context: f"<{self}{suffix}>"
+
+    out = evaluate_expr({Tagged("k"): 1}, Data(), Context.EVAL)
+    assert out == {f"<k{suffix}>": 1}, out
 
 
 @SETTINGS

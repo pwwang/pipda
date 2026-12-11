@@ -1,5 +1,22 @@
 # Change Log
 
+## Unreleased
+
+- ⚡ Expression construction is 2.1-2.7x faster and reference evaluation
+  1.5-1.8x faster. The hot path no longer runs a relative import on every
+  attribute access or operator call, and a level-1 reference no longer recurses
+  into `evaluate_expr` for its Symbolic parent, whose `_pipda_eval` just
+  returns the data argument
+- 🩹 Dict keys are evaluated like dict values, and `has_expr()` now reports
+  them. A reference used as a key used to survive evaluation untouched while
+  `has_expr()` returned False for the same dict; both were consistent with
+  each other and consistently wrong. Keyword-argument names are unaffected
+- ✅ Property-based tests: the bugs fixed in this repo are restated as
+  properties that hold for arbitrary input, plus the implicit invariants
+  (`_pipda_level` equals chain depth, `str()` is total, hashing is
+  identity-based, a reference refuses a missing context, piping equals a
+  direct call, evaluation never returns an Expression)
+
 ## 0.15.0
 
 - ⚡ `is_piping()` caches its AST decision per call site, so a piping verb or
