@@ -8,6 +8,7 @@ from typing import Any
 from .utils import evaluate_expr
 from .context import ContextError, ContextType
 from .expression import Expression
+from .symbolic import Symbolic
 
 
 class Reference(Expression, ABC):
@@ -59,8 +60,18 @@ class ReferenceAttr(Reference):
 
         # if we don't have a context here, assuming that
         # we are calling `f.a.b(1)`, instead of evaluation
-        super()._pipda_eval(data, context)
-        parent = evaluate_expr(self._pipda_parent, data, context)
+        if context is None:
+            raise ContextError(
+                f"Cannot evaluate `{self.__class__.__name__}` "
+                "object without a context."
+            )
+        # A level-1 reference hangs off the Symbolic proxy, whose _pipda_eval
+        # just returns `data`. Recursing into evaluate_expr to rediscover that
+        # was a whole extra call per evaluation.
+        if self._pipda_level == 1 and isinstance(self._pipda_parent, Symbolic):
+            parent = data
+        else:
+            parent = evaluate_expr(self._pipda_parent, data, context)
 
         return context.getattr(  # type: ignore
             parent,
@@ -98,8 +109,15 @@ class ReferenceItem(Reference):
         if isinstance(context, Enum):
             context = context.value
 
-        super()._pipda_eval(data, context)
-        parent = evaluate_expr(self._pipda_parent, data, context)
+        if context is None:
+            raise ContextError(
+                f"Cannot evaluate `{self.__class__.__name__}` "
+                "object without a context."
+            )
+        if self._pipda_level == 1 and isinstance(self._pipda_parent, Symbolic):
+            parent = data
+        else:
+            parent = evaluate_expr(self._pipda_parent, data, context)
         ref = evaluate_expr(
             self._pipda_ref,
             data,
