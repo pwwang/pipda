@@ -148,6 +148,10 @@ def test_unknown_operator_name_raises_attributeerror(name):
     feature detection on an Operator blew up.
     """
     assume(name not in OPERATORS)
+    # The regex also admits names that really do exist on Operator, such as
+    # __class__ and __doc__. Those resolve, so they are not "unknown" and
+    # would defeat the expected AttributeError.
+    assume(not hasattr(Operator, name))
     op = Operator()
     with pytest.raises(AttributeError):
         getattr(op, name)

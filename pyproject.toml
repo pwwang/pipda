@@ -19,6 +19,8 @@ dev = [
     "pytest-cov>=4",
     "numpy>=1.20",
     "pandas>=1.4",
+    # the property tests in tests/test_properties.py
+    "hypothesis>=6",
 ]
 
 [build-system]
