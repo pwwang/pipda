@@ -1,6 +1,6 @@
 # Change Log
 
-## Unreleased
+## 0.15.1
 
 - ⚡ Expression construction is 2.1-2.7x faster and reference evaluation
   1.5-1.8x faster. The hot path no longer runs a relative import on every
