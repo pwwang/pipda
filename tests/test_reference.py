@@ -13,6 +13,29 @@ def test_cant_eval_without_context():
     f = Symbolic()
     with pytest.raises(ContextError):
         f.a._pipda_eval(1)
+    # item references guard the same way
+    with pytest.raises(ContextError):
+        f["a"]._pipda_eval(1)
+
+
+def test_reference_base_guard():
+    """The abstract base still raises for subclasses that delegate to it.
+
+    ReferenceAttr and ReferenceItem inline this guard for speed, so the base
+    implementation is reachable only from a subclass calling super().
+    """
+    from pipda.reference import Reference
+
+    class Delegating(Reference):
+        def __str__(self):
+            return "x"
+
+        def _pipda_eval(self, data, context=None):
+            return super()._pipda_eval(data, context)
+
+    ref = Delegating(Symbolic(), "x")
+    with pytest.raises(ContextError):
+        ref._pipda_eval(1)
 
 
 def test_str():

@@ -52,6 +52,16 @@ OPERATORS = {
 }
 
 
+# Late-bound collaborators. These modules import Expression, so importing
+# them at module scope would be circular; importing them on every call put the
+# relative-import machinery in the hottest path. Resolve once, keep the class.
+_ReferenceAttr: Any = None
+_ReferenceItem: Any = None
+_Operator: Any = None
+_OperatorCall: Any = None
+_PipeableCall: Any = None
+
+
 class Expression(ABC):
     """The abstract Expression class"""
 
@@ -121,6 +131,7 @@ class Expression(ABC):
     def __getattr__(self, name: str) -> ReferenceAttr:
         """Whenever `expr.attr` is encountered,
         return a ReferenceAttr object"""
+        global _ReferenceAttr
         if name.startswith("_pipda_"):
             # Avoid recursion
             raise AttributeError
@@ -132,32 +143,49 @@ class Expression(ABC):
             # FunctionCall). Use `f["__name__"]` to reference such a column.
             raise AttributeError(name)
 
-        from .reference import ReferenceAttr
-        return ReferenceAttr(self, name)
+        cls = _ReferenceAttr
+        if cls is None:
+            from .reference import ReferenceAttr
+
+            cls = _ReferenceAttr = ReferenceAttr
+        return cls(self, name)
 
     def __getitem__(self, item: Any) -> ReferenceItem:
         """Whenever `expr[item]` is encountered,
         return a ReferenceAttr object"""
-        from .reference import ReferenceItem
-        return ReferenceItem(self, item)
+        global _ReferenceItem
+        cls = _ReferenceItem
+        if cls is None:
+            from .reference import ReferenceItem
+
+            cls = _ReferenceItem = ReferenceItem
+        return cls(self, item)
 
     def _op_method(self, op: str, *operands: Any) -> OperatorCall:
         """Handle the operators"""
-        from .operator import Operator, OperatorCall
-        from .piping import PipeableCall
+        global _Operator, _OperatorCall, _PipeableCall
+        if _Operator is None:
+            from .operator import Operator, OperatorCall
+            from .piping import PipeableCall
+
+            _Operator, _OperatorCall, _PipeableCall = (
+                Operator,
+                OperatorCall,
+                PipeableCall,
+            )
         if Expression._pipda_operator is None:
-            Expression._pipda_operator = Operator()
+            Expression._pipda_operator = _Operator()
 
         # Let the verb/pipeable func handle it
         if (
             not OPERATORS[op][1]
-            and OPERATORS.get(f"r{op}", [None])[0] == PipeableCall.PIPING
-            and isinstance(operands[0], PipeableCall)
+            and _REVERSE_PIPING.get(op) == _PipeableCall.PIPING
+            and isinstance(operands[0], _PipeableCall)
         ):
             return NotImplemented
 
         op_func = getattr(Expression._pipda_operator, op)
-        return OperatorCall(op_func, op, self, *operands)
+        return _OperatorCall(op_func, op, self, *operands)
 
     # Make sure the operators connect all expressions into one
     __add__ = partialmethod(_op_method, "add")
@@ -229,6 +257,13 @@ class Expression(ABC):
         context: ContextBase | None = None,
     ) -> Any:
         """Evaluate the expression using given data"""
+
+
+# op -> the piping symbol its reflected form uses, precomputed so the hot path
+# does not build an f-string and re-index OPERATORS on every operator call.
+_REVERSE_PIPING = {
+    op: OPERATORS["r" + op][0] for op in OPERATORS if "r" + op in OPERATORS
+}
 
 
 def register_array_ufunc(func: Callable) -> Callable:
